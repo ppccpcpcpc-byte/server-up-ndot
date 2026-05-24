@@ -8,6 +8,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    strategy:
+      matrix:
+        node-version: [20, 22, 24]
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -15,19 +19,22 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
-      - name: Install
+      - name: Install dependencies
         run: npm install
 
-      - name: Link package
+      - name: Run tests
+        run: npm test
+
+      - name: Link CLI
         run: npm link
 
-      - name: Test create command
+      - name: CLI test
         run: server-up-ndot create test
 
-      - name: Check generated folder
+      - name: Check folder
         run: test -d test
 
       - name: Cleanup
