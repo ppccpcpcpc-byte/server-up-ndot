@@ -23,8 +23,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: npm
           registry-url: https://registry.npmjs.org/
+          always-auth: true
 
       - name: Install dependencies
         run: npm install
@@ -32,24 +32,19 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Link CLI (dev test)
-        run: npm link
-
-      - name: CLI test
-        run: server-up-ndot create test
-
-      - name: Check folder
-        run: test -d test
-
-      - name: Cleanup
-        run: rm -rf test
+      - name: CLI test (local)
+        run: |
+          npm link
+          server-up-ndot create test
+          test -d test
+          rm -rf test
 
 
   publish:
     needs: test
     runs-on: ubuntu-latest
 
-    # tag push일 때만 실행
+    # tag push일 때만 publish 실행
     if: startsWith(github.ref, 'refs/tags/v')
 
     steps:
@@ -61,18 +56,26 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org/
-      - name: Check npm identity
+          always-auth: true
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Verify npm auth
         run: npm whoami
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Install dependencies
-        run: npm install
 
       - name: Run tests before publish
         run: npm test
 
-      - name: Build (if exists)
+      - name: Build (optional)
         run: npm run build --if-present
+
+      - name: Setup npm auth file
+        run: echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish to npm
         run: npm publish
