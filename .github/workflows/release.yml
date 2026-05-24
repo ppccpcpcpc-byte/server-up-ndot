@@ -66,17 +66,11 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install
 
-      # 🔥 핵심 인증 (이게 401 해결 핵심)
-      - name: Setup npm auth (force .npmrc)
+      # 🔥 핵심: npm 인증 고정 (이게 401 해결 핵심)
+      - name: Setup npm auth (stable)
         run: |
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
           npm config set registry https://registry.npmjs.org/
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      # (디버그용, 실패해도 무시)
-      - name: Check npm identity (optional)
-        run: npm whoami || true
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -88,5 +82,3 @@ jobs:
 
       - name: Publish package
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
