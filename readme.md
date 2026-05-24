@@ -63,6 +63,9 @@ npx server-up-ndot create myserver
 
 ## 2.x.x
 
+### 2.0.2
+- ci test 2
+
 ### 2.0.1
 - fix build bug
   - add a publish ci
