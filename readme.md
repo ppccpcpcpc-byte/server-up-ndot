@@ -63,6 +63,9 @@ npx server-up-ndot create myserver
 
 ## 2.x.x
 
+### 2.0.1
+- fix build bug
+
 ### 2.0.0
 - server framework:express -> Fastify 
 
