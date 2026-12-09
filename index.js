@@ -44,3 +44,13 @@ app.post('/api', (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
+
+module.exports = {
+  create: require("./lib/create"),
+  dev: require("./lib/dev"),
+  add: require("./lib/add"),
+  route: require("./lib/route"),
+  doctor: require("./lib/doctor"),
+  build: require("./lib/build"),
+  notice: require("./lib/notice"),
+};

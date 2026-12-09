@@ -2,7 +2,19 @@
   "name": "my-server",
   "version": "1.0.0",
   "main": "app.js",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
-    "express": "^4.19.2"
+    "@fastify/cors": "^11.0.0",
+    "@fastify/helmet": "^13.0.0",
+    "@fastify/rate-limit": "^10.0.0",
+    "@fastify/static": "^8.0.0",
+    "dotenv": "^17.0.0",
+    "fastify": "^5.0.0"
   }
 }

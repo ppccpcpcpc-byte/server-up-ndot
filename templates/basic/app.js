@@ -1,81 +1,85 @@
-const fastify = require('fastify')({ logger: true });
-const cors = require('@fastify/cors');
-const net = require('net');
-const path = require('path');
-require('dotenv').config();
+const path = require("path");
+const fs = require("fs");
+const net = require("net");
+require("dotenv").config();
 
-const startPort = process.env.PORT || 3000;
-const msg = process.env.MSG_ROOT || "segfaultandsegmentationfault";
-const html = process.env.HTML_FILE || "./public/nonehtml.html";
-const a = process.env.RESPONSE || "ok";
+const config = {
+  root: __dirname,
+  port: Number(process.env.PORT) || 3000,
+  host: process.env.HOST || "0.0.0.0",
+  msg: process.env.MSG_ROOT || "segfaultandsegmentationfault",
+  html: process.env.HTML_FILE || "./public/nonehtml.html",
+  response: process.env.RESPONSE || "ok",
+  corsOrigin: process.env.CORS_ORIGIN || "*",
+  rateLimit: Number(process.env.RATE_LIMIT) || 100,
+  logLevel: process.env.LOG_LEVEL || "info",
+};
 
-// CORS
-fastify.register(cors, {
-  origin: true
-});
+/** 서버 인스턴스 생성 (테스트에서 listen 없이 inject 로 사용 가능) */
+async function build(overrides = {}) {
+  const cfg = { ...config, ...overrides };
+  const fastify = require("fastify")({ logger: cfg.logLevel === "silent" ? false : { level: cfg.logLevel } });
+  fastify.decorate("config", cfg);
 
-// GET /
-fastify.get('/', async (request, reply) => {
-  return msg;
-});
+  await fastify.register(require("@fastify/helmet"), { contentSecurityPolicy: false });
+  await fastify.register(require("@fastify/cors"), {
+    origin: cfg.corsOrigin === "*" ? true : cfg.corsOrigin.split(",").map((s) => s.trim()),
+  });
+  await fastify.register(require("@fastify/rate-limit"), { max: cfg.rateLimit, timeWindow: "1 minute" });
+  await fastify.register(require("@fastify/static"), { root: path.join(__dirname, "public"), prefix: "/public/" });
 
-// GET /html
-fastify.get('/html', async (request, reply) => {
-  console.log(`Request Approval Status: ${a}`);
-
-  const allowed = ['ok', 'on'];
-
-  if (!allowed.includes(a)) {
-    return 'not at all!';
+  // routes/ 폴더의 모든 .js 를 자동 등록
+  const routesDir = path.join(__dirname, "routes");
+  for (const file of fs.readdirSync(routesDir).filter((f) => f.endsWith(".js")).sort()) {
+    await fastify.register(require(path.join(routesDir, file)));
   }
 
-  return reply
-    .type('text/html')
-    .sendFile(path.join(__dirname, html));
-});
+  fastify.setNotFoundHandler((request, reply) => {
+    reply.code(404).send({ error: "Not Found", path: request.url });
+  });
 
-// POST /api
-fastify.post('/api', async (request, reply) => {
-  return { received: request.body };
-});
+  return fastify;
+}
 
 function checkPort(port) {
   return new Promise((resolve) => {
-    const server = net.createServer();
-
-    server.once('error', () => resolve(false));
-
-    server.once('listening', () => {
-      server.close();
-      resolve(true);
-    });
-
-    server.listen(port);
+    const s = net.createServer();
+    s.once("error", () => resolve(false));
+    s.once("listening", () => s.close(() => resolve(true)));
+    s.listen(port);
   });
 }
 
-async function findPort(start = 3000) {
+async function findPort(start) {
   let port = start;
-
-  while (!(await checkPort(port))) {
-    console.log(`⚠️ Port ${port} in use`);
+  while (!(await checkPort(port)) && port < start + 100) {
+    console.log(`⚠️ Port ${port} in use, trying ${port + 1}`);
     port++;
-    console.log(`⚠️ trying port ${port}`);
   }
-
   return port;
 }
 
 async function start() {
-  const PORT = await findPort(startPort);
-
+  const fastify = await build();
+  const port = await findPort(config.port);
   try {
-    await fastify.listen({ port: PORT, host: '0.0.0.0' });
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    await fastify.listen({ port, host: config.host });
+    console.log(`🚀 Server running on http://localhost:${port}`);
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
   }
+
+  // Ctrl+C / 종료 시 연결을 정리하고 닫기
+  const shutdown = async (sig) => {
+    console.log(`\n${sig} received, closing...`);
+    await fastify.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-start();
+if (require.main === module) start();
+
+module.exports = { build, config };

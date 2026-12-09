@@ -1,3 +1,6 @@
+#!!warn!!
+## Npm account recovery process. It's only in GIT, I will recover quickly.
+
 [PL welcome!](https://github.com/ppccpcpcpc-byte/server-up-ndot)
 
 # server-up-ndot
@@ -41,25 +44,54 @@ console.log("TURN ON THE COMPUTER PLEASSSSSSSE!")
 }
 ```
 
-Running the server:
-```bash
-npx server-up-ndot dev
-```
-**NOTE: Make sure to run it only from where app.js is located.**
-
 Create a new server project:
 
 ```bash
-npx server-up-ndot create <project-folder>
+npx server-up-ndot create myserver
+npx server-up-ndot create myserver --template api --port 4000 --git
 ```
 
-Example:
+Run the server (**run it from where app.js is located**):
 
 ```bash
-npx server-up-ndot create myserver
+npx server-up-ndot dev --watch     # auto restart on change
+npx server-up-ndot start           # production mode
 ```
 
+### Commands
+| command | description |
+|---|---|
+| `create <name>` | new project. `--template basic\|api`, `--port`, `--git`, `--no-install` |
+| `dev` | run app.js. `--watch`, `--port`, `--file` |
+| `start` | run in production mode |
+| `add <pkg...>` | install libraries. presets: `add @auth`, `add @db`, `add --list` |
+| `route <name>` | generate `routes/<name>.js` (`--methods get,post`) |
+| `doctor` | check Node version, app.js, .env, port |
+| `build` | local `npm link` |
+| `notice` | show the security notice |
+| `help` / `version` | |
+
+### Template features
+- Fastify 5 + helmet + CORS + rate limit + static files (`/public/`)
+- `routes/*.js` auto-loaded, `/health`, `/time`, `/html`, `POST /api`
+- automatic free-port search, graceful shutdown
+- `.env` / `.env.example`, Dockerfile, `node --test` tests
+- `api` template: in-memory `/users` CRUD with JSON-schema validation
+
 ## Patch Notes
+
+## 2.1.x
+
+### 2.1.0
+- new commands: `start`, `add`, `route`, `doctor`, `notice`, `help`, `version`
+- `create`: `--template`, `--port`, `--git`, `--no-install`, project name validation, auto `npm install`
+- `dev`: `--watch`, `--port`, `--file`, signal forwarding
+- `build`: no longer re-clones the repo, now runs `npm link` locally
+- template rewritten for Fastify 5 (it was still Express/`@fastify/static` missing), fixed broken `.env` quote
+- template: helmet, rate limit, static files, route autoload, `/health`, Dockerfile, tests, `api` template
+- security: **removed the `installze` script** (it piped a script downloaded from a raw IP into `sh`)
+- security: removed ~40 unused `"*"` dependencies; the CLI itself now has zero dependencies
+- security notice is no longer printed on every `create`/`dev` (use `notice`)
 
 ## 2.x.x
 
